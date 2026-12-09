@@ -1,3 +1,5 @@
+# Built with help from Claude (AI). I wrote the requirements and tested it; the code was AI-generated.
+
 # Pocket Budget
 
 A personal expense and e-wallet tracker (GCash, Maya, GoTyme, Cash) in pesos.
