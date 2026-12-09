@@ -21,7 +21,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 110px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -34,7 +34,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 h1{margin:0;font-size:26px;font-stretch:112%;font-weight:800;line-height:1.05;letter-spacing:-.01em}
 .pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .pill.ok{color:var(--grn);border-color:currentColor}.pill.local{color:var(--red);border-color:currentColor}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{min-height:58px;border:0;background:none;font-size:14px;font-weight:600;color:var(--mut);cursor:pointer;border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--red)}
 @media(min-width:760px){nav{position:sticky;top:0;bottom:auto;max-width:760px;margin:0 auto;border:0;border-bottom:1px solid var(--line);padding:0 max(4vw,16px)}nav button{border-top:0;border-bottom:3px solid transparent}nav button[aria-current=page]{border-bottom-color:var(--red)}.wrap{padding-bottom:60px}}
@@ -54,7 +54,7 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 <div class="msg" id="pmsg" role="status"></div>
 </div>
 <nav id="nav">
-<button data-tab="add" aria-current="page">Add</button><button data-tab="wallets">Wallets</button><button data-tab="history">History</button><button data-tab="budgets">Budgets</button>
+<button data-tab="add" aria-current="page">Add</button><button data-tab="wallets">Wallets</button><button data-tab="history">History</button><button data-tab="budgets">Budgets</button><button data-tab="notes">Notes</button>
 </nav>
 
 <style>
@@ -79,7 +79,13 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 .stats small{color:var(--mut);font-size:13px}
 </style>
 <main class="wrap">
+<style>
+.pins{margin-top:16px;padding:12px 14px;border-left:4px solid var(--red);background:var(--soft);border-radius:0 10px 10px 0;cursor:pointer}
+.pins b{font-size:13px;color:var(--mut);font-weight:600}
+.pins ul{margin:4px 0 0;padding-left:18px}.pins li{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
 <section id="t-add">
+<div id="pins"></div>
 <div class="seg" id="mode"><button data-m="exp" aria-pressed="true">Expense</button><button data-m="in" aria-pressed="false">Money in</button><button data-m="xfer" aria-pressed="false">Transfer</button></div>
 <form id="f" autocomplete="off">
 <label class="amt"><span>₱</span><input id="amt" inputmode="decimal" placeholder="0.00" aria-label="Amount"></label>
@@ -163,6 +169,26 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 <div class="mtot" id="bTot"></div>
 <div id="bList"></div>
 </section>
+<style>
+.nadd textarea,.note textarea{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;resize:vertical}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.ck{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:44px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--red)}
+.note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.note .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.note.done .tx{text-decoration:line-through;color:var(--mut)}
+.note .pin{font-size:12px;font-weight:700;color:var(--red);margin-bottom:2px}
+.note .ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.note .ops button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;font-size:13px;cursor:pointer}
+.note .ops .c1{border-color:var(--red);color:var(--red)}.note .ops .c2{background:var(--red);border-color:var(--red);color:#fff}
+.note>input{width:22px;height:22px;margin-top:2px;accent-color:var(--red)}
+</style>
+<section id="t-notes" hidden>
+<h2>Notes</h2>
+<div class="nadd"><textarea id="nt" maxlength="500" placeholder="Write a reminder, e.g. Every Friday: ₱500 to GoTyme, ₱50 to Maya" aria-label="New note"></textarea>
+<div class="nrow"><label class="ck"><input type="checkbox" id="npin">Pin to Add tab</label><button class="btn" data-act="nadd">Add note</button></div></div>
+<div id="nList"></div>
+</section>
 </main>
 
 <script>
@@ -189,15 +215,15 @@ const GBANK='GoTyme';
 const gw=id=>'goal:'+id;
 const wname=w=>{if(String(w).startsWith('goal:')){const g=S.goals[w.slice(5)];return g?'GoalSave: '+g.name+(g.closed?' (closed)':''):'GoalSave'}return w};
 const liveGoals=()=>Object.values(S.goals).filter(g=>!g.closed).sort((a,b)=>a.at0-b.at0);
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){(j.entries||[]).forEach(e=>S.entries.set(e.id,e));S.budgets=j.budgets||{};S.dead=j.dead||{};S.bAt=j.bAt||0;S.goals=j.goals||{}}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:[...S.entries.values()],budgets:S.budgets,dead:S.dead,bAt:S.bAt,goals:S.goals}))}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){(j.entries||[]).forEach(e=>S.entries.set(e.id,e));S.budgets=j.budgets||{};S.dead=j.dead||{};S.bAt=j.bAt||0;S.notes=j.notes||{};S.goals=j.goals||{}}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:[...S.entries.values()],budgets:S.budgets,dead:S.dead,bAt:S.bAt,notes:S.notes,goals:S.goals}))}catch(e){}}
 function putEntry(e){S.entries.set(e.id,e);saveLocal();render()}
 function delEntry(id){S.entries.delete(id);S.dead[id]=Date.now();saveLocal();render()}
 function putGoal(g){g.at=Date.now();S.goals[g.id]=g;saveLocal();render()}
 function putBudgets(){S.bAt=Date.now();saveLocal()}
 function pmsg(t,ok){const m=$('pmsg');m.textContent=t;m.style.color=ok?'var(--grn)':'var(--red)'}
 async function exportFile(){
- const data={app:'pocket-budget',v:1,exported:Date.now(),entries:[...S.entries.values()],budgets:S.budgets,bAt:S.bAt,dead:S.dead,goals:S.goals};
+ const data={app:'pocket-budget',v:1,exported:Date.now(),entries:[...S.entries.values()],budgets:S.budgets,bAt:S.bAt,dead:S.dead,notes:S.notes,goals:S.goals};
  const name='pocket-budget-'+today()+'.json';
  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  try{const f=new File([blob],name,{type:'application/json'});
@@ -218,6 +244,9 @@ function importData(d){
  if((+d.bAt||0)>S.bAt&&d.budgets&&typeof d.budgets==='object'){const nb={};CATS.forEach(c=>{const v=+d.budgets[c];if(v>0)nb[c]=r2(v)});S.budgets=nb;S.bAt=+d.bAt}
  Object.values(d.goals&&typeof d.goals==='object'?d.goals:{}).forEach(g=>{if(!g||typeof g.id!=='string')return;const cur=S.goals[g.id];if(cur&&(cur.at||0)>=(+g.at||0))return;
   S.goals[g.id]={id:g.id,name:String(g.name||'Goal').slice(0,40),target:r2(+g.target||0),at:+g.at||0,at0:+g.at0||0,closed:!!g.closed}});
+ Object.values(d.notes&&typeof d.notes==='object'?d.notes:{}).forEach(n=>{if(!n||typeof n.id!=='string'||dead[n.id])return;const cur=S.notes[n.id];if(cur&&(cur.at||0)>=(+n.at||0))return;
+  S.notes[n.id]={id:n.id,text:String(n.text||'').slice(0,500),done:!!n.done,pin:!!n.pin,at:+n.at||0,at0:+n.at0||0}});
+ Object.keys(dead).forEach(k=>{delete S.notes[k]});
  saveLocal();render();
  pmsg('Imported: '+added+' new, '+removed+' removed. If you also added entries on this device, export from here and import on the other one.',true);
 }
@@ -277,7 +306,19 @@ $('f').addEventListener('submit',ev=>{
 });
 
 /* ---------- renders ---------- */
+S.notes=S.notes||{};S.nStep={};S.nEdit=null;
+const noteList=()=>Object.values(S.notes).sort((a,b)=>(a.done-b.done)||(b.pin-a.pin)||(b.at0-a.at0));
+function putNote(n){n.at=Date.now();S.notes[n.id]=n;saveLocal();render()}
+function renderPins(){const ps=noteList().filter(n=>n.pin&&!n.done);$('pins').innerHTML=ps.length?`<div class="pins" data-go="notes" role="button" tabindex="0"><b>Pinned notes</b><ul>${ps.map(n=>`<li>${esc(n.text)}</li>`).join('')}</ul></div>`:''}
+function renderNotes(){
+ const ns=noteList();
+ $('nList').innerHTML=ns.length?ns.map(n=>{const st=S.nStep[n.id]||0,id=esc(n.id);
+  if(S.nEdit===n.id)return`<div class="note"><span></span><div><textarea id="ne" maxlength="500" aria-label="Edit note">${esc(n.text)}</textarea><div class="ops"><button data-act="nsave" data-n="${id}">Save</button><button data-act="ncancel">Cancel</button></div></div></div>`;
+  return`<div class="note ${n.done?'done':''}"><input type="checkbox" data-nd="${id}" ${n.done?'checked':''} aria-label="Done"><div>${n.pin?'<div class="pin">Pinned</div>':''}<div class="tx">${esc(n.text)}</div><div class="ops"><button data-act="npin" data-n="${id}">${n.pin?'Unpin':'Pin'}</button><button data-act="nedit" data-n="${id}">Edit</button><button class="${st?'c'+st:''}" data-act="ndel" data-n="${id}">${st===0?'Delete':st===1?'Delete?':'Yes, delete'}</button></div></div></div>`}).join(''):'<p class="empty">No notes yet. Write budget reminders here; pinned ones show on the Add tab.</p>';
+ if(S.nEdit){const t=$('ne');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+}
 function renderAdd(){
+ renderPins();
  const t=today(),m=ym(t);
  $('sToday').textContent=peso(spent(e=>e.date===t));
  $('sMonth').textContent=peso(spent(e=>ym(e.date)===m));
@@ -321,11 +362,12 @@ function renderBudgets(){
   return`<div class="bg ${over?'over':''}"><div class="top"><b><span class="dot" style="background:${CC[c]};display:inline-block;margin-right:8px"></span>${c}</b><label class="lim">Limit ₱<input class="field num" data-b="${c}" inputmode="decimal" value="${L||''}" placeholder="0"></label></div><div class="bar"><i style="width:${pc}%"></i></div><div class="info"><span class="num">${peso(sp)}</span> spent · <span class="num">${info}</span></div></div>`}).join('');
  if(f){const el=document.querySelector(`[data-b="${f}"]`);if(el){el.focus();const v=el.value;el.setSelectionRange(v.length,v.length)}}
 }
-function render(){syncForm();renderAdd();if(S.tab==='wallets')renderWallets();if(S.tab==='history')renderHistory();if(S.tab==='budgets')renderBudgets()}
-function show(t){S.tab=t;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));['add','wallets','history','budgets'].forEach(k=>$('t-'+k).hidden=k!==t);try{localStorage.setItem(LK+'.tab',t)}catch(e){}render()}
+function render(){syncForm();renderAdd();if(S.tab==='wallets')renderWallets();if(S.tab==='history')renderHistory();if(S.tab==='budgets')renderBudgets();if(S.tab==='notes')renderNotes()}
+function show(t){S.tab=t;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));['add','wallets','history','budgets','notes'].forEach(k=>$('t-'+k).hidden=k!==t);try{localStorage.setItem(LK+'.tab',t)}catch(e){}render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
+ const go=ev.target.closest('[data-go]');if(go)return show(go.dataset.go);
  const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.tab)return show(b.dataset.tab);
  if(b.dataset.m){S.mode=b.dataset.m;$('msg').textContent='';return syncForm()}
@@ -333,6 +375,12 @@ document.addEventListener('click',ev=>{
  if(b.dataset.from){S.from=b.dataset.from;return syncForm()}
  if(b.dataset.to){S.to=b.dataset.to;return syncForm()}
  const a=b.dataset.act;
+ if(a==='nadd'){const t=$('nt').value.trim().slice(0,500);if(!t){$('nt').focus();return}putNote({id:uid(),text:t,done:false,pin:$('npin').checked,at0:Date.now()});$('nt').value='';$('npin').checked=false;return}
+ if(a==='npin'){const n=S.notes[b.dataset.n];return putNote({...n,pin:!n.pin})}
+ if(a==='nedit'){S.nEdit=b.dataset.n;S.nStep={};return renderNotes()}
+ if(a==='ncancel'){S.nEdit=null;return renderNotes()}
+ if(a==='nsave'){const n=S.notes[b.dataset.n],t=$('ne').value.trim().slice(0,500);S.nEdit=null;if(!t)return renderNotes();return putNote({...n,text:t})}
+ if(a==='ndel'){const id=b.dataset.n,st=(S.nStep[id]||0)+1;if(st<3){S.nStep={[id]:st};return renderNotes()}S.nStep={};delete S.notes[id];S.dead[id]=Date.now();saveLocal();return render()}
  if(a==='panel'){const p=$('panel');p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);return}
  if(a==='export')return exportFile();
  if(a==='wsel'){S.wsel=S.wsel===b.dataset.w?null:b.dataset.w;return renderWallets()}
@@ -360,7 +408,8 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{const c=ev.target.dataset&&ev.target.dataset.b;if(!c)return;const v=parseFloat(ev.target.value.replace(/[,₱\s]/g,''));if(v>0)S.budgets[c]=r2(v);else delete S.budgets[c];putBudgets();
  const bgd=ev.target.closest('.bg'),sp=spent(e=>e.cat===c&&ym(e.date)===S.month),L=+S.budgets[c]||0,over=L>0&&sp>L;bgd.classList.toggle('over',over);bgd.querySelector('.bar i').style.width=(L?Math.min(100,sp/L*100):0)+'%';bgd.querySelector('.info').innerHTML=`<span class="num">${peso(sp)}</span> spent · <span class="num">${L?(over?'Over by '+peso(sp-L):peso(L-sp)+' left'):'No limit set'}</span>`});
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='setv'){ev.preventDefault();document.querySelector('[data-act=setbal]').click()}});
+document.addEventListener('change',ev=>{const id=ev.target.dataset&&ev.target.dataset.nd;if(!id)return;putNote({...S.notes[id],done:ev.target.checked})});
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.dataset&&ev.target.dataset.go){ev.preventDefault();return show(ev.target.dataset.go)}if(ev.key==='Enter'&&ev.target.id==='setv'){ev.preventDefault();document.querySelector('[data-act=setbal]').click()}});
 
 /* ---------- start ---------- */
 loadLocal();
