@@ -1,9 +1,13 @@
 # Built with help from Claude (AI). I wrote the requirements and tested it; the code was AI-generated.
- 
+
 # Pocket Budget
 
 A personal expense and e-wallet tracker (GCash, Maya, GoTyme, Cash) in pesos.
 No account, no server. Data stays on each device. Sync is by export/import file.
+
+GoTyme has **GoalSave**: open the Wallets tab, tap GoTyme, and create savings goals with an optional target.
+Add moves money from the GoTyme main balance into a goal; Withdraw moves it back. "Set balance (interest)"
+matches a goal to the amount the GoTyme app shows, including interest.
 
 ## Put it online (GitHub Pages, free)
 
@@ -37,5 +41,5 @@ Clearing your browser data for the site deletes the app's data on that device.
 
 ## Updating the app
 
-Upload the changed files to the same repo. Then in `sw.js` change `pocket-budget-v1` to
+Upload the changed files to the same repo. Then in `sw.js` change `pocket-budget-v2` to
 `pocket-budget-v2` (and so on) so devices fetch the new version.

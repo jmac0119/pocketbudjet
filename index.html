@@ -110,6 +110,21 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 .wc small{display:block;font-size:14px;font-weight:600}.wc b{display:block;font-size:clamp(20px,5vw,26px);font-weight:800;font-stretch:112%;margin-top:8px}
 .setb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:12px 0 6px}
 .btn{min-height:46px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:none;font-weight:700;cursor:pointer;white-space:nowrap}
+.wc em{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:2px}
+.gs{margin:22px 0 6px;padding:16px;border:2px solid #00b3a4;border-radius:14px}
+.gs h3{margin:0;font-size:18px;font-stretch:112%;font-weight:800;display:flex;justify-content:space-between;gap:10px}
+.gs>p{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.goal{padding:14px 0;border-bottom:1px solid var(--line)}
+.goal .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.goal .top b{font-size:16px}.goal .top span{font-weight:800;font-size:18px}
+.goal .bar i{background:#00b3a4}.goal.done .info{color:var(--grn);font-weight:600}
+.gact{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:8px}
+.gact .btn{padding:0 12px;min-height:44px}
+.gmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gmore button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;font-size:13px;cursor:pointer}
+.gmore .c1{border-color:var(--red);color:var(--red)}.gmore .c2{background:var(--red);border-color:var(--red);color:#fff}
+.gnew{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:14px}
+.gnew .btn{grid-column:1/-1}
 </style>
 <section id="t-wallets" hidden>
 <div class="total"><span>All wallets</span><b class="num" id="wTotal">₱0</b></div>
@@ -169,15 +184,20 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const S={entries:new Map(),budgets:{},tab:'add',mode:'exp',cat:'Food',from:'GCash',to:'Cash',month:ym(today()),wsel:null,delStep:{}};
 const LK='pocketBudget.v1';
-S.dead={};S.bAt=0;
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){(j.entries||[]).forEach(e=>S.entries.set(e.id,e));S.budgets=j.budgets||{};S.dead=j.dead||{};S.bAt=j.bAt||0}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:[...S.entries.values()],budgets:S.budgets,dead:S.dead,bAt:S.bAt}))}catch(e){}}
+S.dead={};S.bAt=0;S.goals={};S.gStep={};
+const GBANK='GoTyme';
+const gw=id=>'goal:'+id;
+const wname=w=>{if(String(w).startsWith('goal:')){const g=S.goals[w.slice(5)];return g?'GoalSave: '+g.name+(g.closed?' (closed)':''):'GoalSave'}return w};
+const liveGoals=()=>Object.values(S.goals).filter(g=>!g.closed).sort((a,b)=>a.at0-b.at0);
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){(j.entries||[]).forEach(e=>S.entries.set(e.id,e));S.budgets=j.budgets||{};S.dead=j.dead||{};S.bAt=j.bAt||0;S.goals=j.goals||{}}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:[...S.entries.values()],budgets:S.budgets,dead:S.dead,bAt:S.bAt,goals:S.goals}))}catch(e){}}
 function putEntry(e){S.entries.set(e.id,e);saveLocal();render()}
 function delEntry(id){S.entries.delete(id);S.dead[id]=Date.now();saveLocal();render()}
+function putGoal(g){g.at=Date.now();S.goals[g.id]=g;saveLocal();render()}
 function putBudgets(){S.bAt=Date.now();saveLocal()}
 function pmsg(t,ok){const m=$('pmsg');m.textContent=t;m.style.color=ok?'var(--grn)':'var(--red)'}
 async function exportFile(){
- const data={app:'pocket-budget',v:1,exported:Date.now(),entries:[...S.entries.values()],budgets:S.budgets,bAt:S.bAt,dead:S.dead};
+ const data={app:'pocket-budget',v:1,exported:Date.now(),entries:[...S.entries.values()],budgets:S.budgets,bAt:S.bAt,dead:S.dead,goals:S.goals};
  const name='pocket-budget-'+today()+'.json';
  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  try{const f=new File([blob],name,{type:'application/json'});
@@ -196,6 +216,8 @@ function importData(d){
  Object.keys(dead).forEach(k=>{if(S.entries.delete(k))removed++});
  S.dead=dead;
  if((+d.bAt||0)>S.bAt&&d.budgets&&typeof d.budgets==='object'){const nb={};CATS.forEach(c=>{const v=+d.budgets[c];if(v>0)nb[c]=r2(v)});S.budgets=nb;S.bAt=+d.bAt}
+ Object.values(d.goals&&typeof d.goals==='object'?d.goals:{}).forEach(g=>{if(!g||typeof g.id!=='string')return;const cur=S.goals[g.id];if(cur&&(cur.at||0)>=(+g.at||0))return;
+  S.goals[g.id]={id:g.id,name:String(g.name||'Goal').slice(0,40),target:r2(+g.target||0),at:+g.at||0,at0:+g.at0||0,closed:!!g.closed}});
  saveLocal();render();
  pmsg('Imported: '+added+' new, '+removed+' removed. If you also added entries on this device, export from here and import on the other one.',true);
 }
@@ -207,10 +229,12 @@ function delta(e,w){if(e.type==='exp')return e.w===w?-e.amt:0;if(e.type==='in'||
 const bal=w=>r2(all().reduce((s,e)=>s+delta(e,w),0));
 const spent=(pred)=>r2(all().filter(e=>e.type==='exp'&&pred(e)).reduce((s,e)=>s+e.amt,0));
 function describe(e){
- if(e.type==='exp')return{t:e.cat,s:e.w+(e.note?' · '+e.note:''),c:CC[e.cat]||'#888'};
- if(e.type==='in')return{t:'Money in',s:e.w+(e.note?' · '+e.note:''),c:'var(--grn)'};
- if(e.type==='adj')return{t:'Balance set',s:e.w+(e.note?' · '+e.note:''),c:'var(--mut)'};
- return{t:'Transfer',s:e.w+' to '+e.to+(e.note?' · '+e.note:''),c:'var(--mut)'};
+ const n=e.note?' · '+e.note:'';
+ if(e.type==='exp')return{t:e.cat,s:wname(e.w)+n,c:CC[e.cat]||'#888'};
+ if(e.type==='in')return{t:'Money in',s:wname(e.w)+n,c:'var(--grn)'};
+ if(e.type==='adj')return{t:String(e.w).startsWith('goal:')?'GoalSave balance set':'Balance set',s:wname(e.w)+n,c:'var(--mut)'};
+ const g=String(e.to).startsWith('goal:')?'Saved to goal':String(e.w).startsWith('goal:')?'Withdrawn from goal':'Transfer';
+ return{t:g,s:wname(e.w)+' to '+wname(e.to)+n,c:g==='Transfer'?'var(--mut)':'#00b3a4'};
 }
 function rowHTML(e,{wallet=null,del=false}={}){
  const d=describe(e);let amt,cls;
@@ -261,14 +285,23 @@ function renderAdd(){
  $('recent').innerHTML=r.length?'<div class="list">'+r.map(e=>rowHTML(e)).join('')+'</div>':'<p class="empty">Nothing yet. Start on the Wallets tab and set each real balance.</p>';
 }
 function renderWallets(){
- const bs=WALLETS.map(w=>bal(w.n));
- $('wTotal').textContent=peso(r2(bs.reduce((a,b)=>a+b,0)));
- $('wcards').innerHTML=WALLETS.map((w,i)=>`<button class="wc" style="--c:${w.c}" data-act="wsel" data-w="${w.n}" aria-pressed="${S.wsel===w.n}"><small>${w.n}</small><b class="num ${bs[i]<0?'neg':''}">${peso(bs[i])}</b></button>`).join('');
+ const bs=WALLETS.map(w=>bal(w.n)),gl=liveGoals(),gt=r2(gl.reduce((s,g)=>s+bal(gw(g.id)),0));
+ $('wTotal').textContent=peso(r2(bs.reduce((a,b)=>a+b,0)+gt));
+ $('wcards').innerHTML=WALLETS.map((w,i)=>`<button class="wc" style="--c:${w.c}" data-act="wsel" data-w="${w.n}" aria-pressed="${S.wsel===w.n}"><small>${w.n}</small><b class="num ${bs[i]<0?'neg':''}">${peso(bs[i])}</b>${w.n===GBANK&&gl.length?`<em class="num">+ ${peso(gt)} in GoalSave</em>`:''}</button>`).join('');
  if(!S.wsel){$('wdet').innerHTML='<p class="empty">Tap a wallet to see its activity or set its balance.</p>';return}
  const w=S.wsel,list=all().filter(e=>delta(e,w)!==0);
  const keep=document.activeElement&&document.activeElement.id==='setv'?$('setv').value:'';
- $('wdet').innerHTML=`<h2>${esc(w)}</h2><div class="lbl">Set current balance to match your ${esc(w)} app</div><div class="setb"><input class="field" id="setv" inputmode="decimal" placeholder="${esc(bal(w).toFixed(2))}" aria-label="New balance"><button class="btn" data-act="setbal">Set balance</button></div><div class="msg" id="wmsg"></div>`+(list.length?'<div class="list">'+list.map(e=>rowHTML(e,{wallet:w})).join('')+'</div>':'<p class="empty">No activity yet.</p>');
+ $('wdet').innerHTML=`<h2>${esc(w)}</h2><div class="lbl">Set current balance to match your ${esc(w)} app${w===GBANK?' (main balance, not counting GoalSave)':''}</div><div class="setb"><input class="field" id="setv" inputmode="decimal" placeholder="${esc(bal(w).toFixed(2))}" aria-label="New balance"><button class="btn" data-act="setbal">Set balance</button></div><div class="msg" id="wmsg"></div>`+(w===GBANK?goalHTML():'')+(list.length?'<h2>Activity</h2>':'')+(list.length?'<div class="list">'+list.map(e=>rowHTML(e,{wallet:w})).join('')+'</div>':'<p class="empty">No activity yet.</p>');
  if(keep){$('setv').value=keep;$('setv').focus()}
+}
+function goalHTML(){
+ const gl=liveGoals(),gt=r2(gl.reduce((s,g)=>s+bal(gw(g.id)),0));
+ const rows=gl.map(g=>{const b=bal(gw(g.id)),T=g.target||0,pc=T?Math.min(100,b/T*100):0,done=T>0&&b>=T,st=S.gStep[g.id]||0;
+  return`<div class="goal ${done?'done':''}"><div class="top"><b>${esc(g.name)}</b><span class="num">${peso(b)}</span></div>`+
+  (T?`<div class="bar"><i style="width:${pc}%"></i></div><div class="info"><span class="num">${done?'Goal reached':peso(T-b)+' to go'}</span> · target <span class="num">${peso(T)}</span> · ${Math.floor(pc)}%</div>`:'<div class="info">No target set</div>')+
+  `<div class="gact"><input class="field" data-ga="${esc(g.id)}" inputmode="decimal" placeholder="Amount" aria-label="Amount for ${esc(g.name)}"><button class="btn" data-act="gin" data-g="${esc(g.id)}">Add</button><button class="btn" data-act="gout" data-g="${esc(g.id)}">Withdraw</button></div>`+
+  `<div class="gmore"><button data-act="gset" data-g="${esc(g.id)}">Set balance (interest)</button><button data-act="gtarget" data-g="${esc(g.id)}">Change target</button><button class="${st?'c'+st:''}" data-act="gdel" data-g="${esc(g.id)}">${st===0?'Close goal':st===1?'Close?':'Yes, close'+(b>0?' and move '+peso(b)+' back':'')}</button></div></div>`}).join('');
+ return`<div class="gs"><h3><span>GoalSave</span><span class="num">${peso(gt)}</span></h3><p>Savings goals inside ${GBANK}. Add moves money from your ${GBANK} main balance into the goal; Withdraw moves it back.</p>${rows||'<p class="empty">No goals yet. Create one below.</p>'}<div class="msg" id="gmsg" role="status"></div><div class="gnew"><input class="field" id="gname" placeholder="New goal name, e.g. Laptop" maxlength="40" aria-label="Goal name"><input class="field" id="gtgt" inputmode="decimal" placeholder="Target ₱ (optional)" aria-label="Target amount"><button class="btn" data-act="gnew">Create goal</button></div></div>`;
 }
 function renderHistory(){
  $('hMonth').textContent=mLabel(S.month);
@@ -305,6 +338,18 @@ document.addEventListener('click',ev=>{
  if(a==='wsel'){S.wsel=S.wsel===b.dataset.w?null:b.dataset.w;return renderWallets()}
  if(a==='mprev'||a==='mnext'){const[y,m]=S.month.split('-').map(Number);const d=new Date(y,m-1+(a==='mnext'?1:-1),1);S.month=d.getFullYear()+'-'+pad(d.getMonth()+1);S.delStep={};return render()}
  if(a==='del'){const id=b.dataset.id,st=(S.delStep[id]||0)+1;if(st>=3){delete S.delStep[id];return delEntry(id)}S.delStep={[id]:st};return renderHistory()}
+ if(a==='gnew'){const n=$('gname').value.trim().slice(0,40),t=r2(parseFloat(String($('gtgt').value).replace(/[,₱\s]/g,'')));if(!n){$('gmsg').textContent='Give the goal a name.';return}const id=uid();putGoal({id,name:n,target:t>0?t:0,at0:Date.now(),closed:false});return}
+ if(a==='gin'||a==='gout'){const id=b.dataset.g,inp=document.querySelector(`[data-ga="${id}"]`),v=r2(parseFloat(String(inp.value).replace(/[,₱\s]/g,'')));if(!(v>0)){$('gmsg').textContent='Type an amount above zero for that goal.';inp.focus();return}
+  if(a==='gout'&&v>bal(gw(id))){$('gmsg').textContent='That goal only has '+peso(bal(gw(id)))+'.';return}
+  return putEntry(a==='gin'?{id:uid(),type:'xfer',amt:v,w:GBANK,to:gw(id),date:today(),note:'',ts:Date.now()}:{id:uid(),type:'xfer',amt:v,w:gw(id),to:GBANK,date:today(),note:'',ts:Date.now()})}
+ if(a==='gset'||a==='gtarget'){const id=b.dataset.g,inp=document.querySelector(`[data-ga="${id}"]`),v=r2(parseFloat(String(inp.value).replace(/[,₱\s]/g,'')));
+  if(!isFinite(v)||v<0){$('gmsg').textContent=a==='gset'?'Type the goal balance your GoTyme app shows in that goal\'s Amount box, then tap Set balance.':'Type the new target in that goal\'s Amount box, then tap Change target (0 removes it).';inp.focus();return}
+  if(a==='gtarget')return putGoal({...S.goals[id],target:v});
+  const d=r2(v-bal(gw(id)));if(d===0){$('gmsg').textContent='Already matches.';return}
+  return putEntry({id:uid(),type:'adj',amt:d,w:gw(id),date:today(),note:d>0?'Interest / adjustment':'Adjustment',ts:Date.now()})}
+ if(a==='gdel'){const id=b.dataset.g,st=(S.gStep[id]||0)+1;if(st<3){S.gStep={[id]:st};return renderWallets()}S.gStep={};const bl=bal(gw(id));
+  if(bl>0){const e={id:uid(),type:'xfer',amt:bl,w:gw(id),to:GBANK,date:today(),note:'Goal closed',ts:Date.now()};S.entries.set(e.id,e)}
+  return putGoal({...S.goals[id],closed:true})}
  if(a==='setbal'){
   const w=S.wsel,v=r2(parseFloat(String($('setv').value).replace(/[,₱\s]/g,'')));
   if(!isFinite(v)){$('wmsg').textContent='Type the balance shown in your app.';return}
