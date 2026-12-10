@@ -90,6 +90,7 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 <form id="f" autocomplete="off">
 <label class="amt"><span>₱</span><input id="amt" inputmode="decimal" placeholder="0.00" aria-label="Amount"></label>
 <div id="catBox"><div class="lbl">Category</div><div class="chips" id="cats"></div></div>
+<div id="rideBox" hidden><div class="lbl">Ride (sets the wallet; you can still change it)</div><div class="chips" id="rides"></div></div>
 <div class="lbl" id="wLbl">Paid with</div><div class="chips" id="wfrom"></div>
 <div id="toBox" hidden><div class="lbl">To</div><div class="chips" id="wto"></div></div>
 <div class="lbl">Date and note</div>
@@ -193,13 +194,15 @@ h2{font-size:20px;font-stretch:112%;font-weight:800;margin:26px 0 10px}
 
 <script>
 {
-const WALLETS=[{n:'GCash',c:'#007dfe'},{n:'Maya',c:'#1fbf5f'},{n:'GoTyme',c:'#00b3a4'},{n:'Cash',c:'#b08a3e'}];
+const WALLETS=[{n:'GCash',c:'#007dfe'},{n:'Maya',c:'#1fbf5f'},{n:'GoTyme',c:'#00b3a4'},{n:'Cash',c:'#b08a3e'},{n:'beep',c:'#f2a900'}];
+const RIDES=[{n:'LRT',w:'beep'},{n:'MRT',w:'beep'},{n:'Jeep',w:'Cash'},{n:'Tricycle',w:'Cash'},{n:'Bus',w:'Cash'},{n:'Other',w:'Cash'}];
+const TRAIN=['LRT','MRT'];
 const CATS=['Food','Transport','Bills','Shopping','Health','Fun','Other'];
 const CC={Food:'#ff7a1a',Transport:'#4f7cff',Bills:'#8a5cf6',Shopping:'#e4337a',Health:'#16a37f',Fun:'#f2b705',Other:'#888'};
 const WC=Object.fromEntries(WALLETS.map(w=>[w.n,w.c]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Number(n||0)).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const r2=n=>Math.round(n*100)/100;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -238,7 +241,7 @@ function importData(d){
  let added=0,removed=0;
  const dead={...S.dead};Object.entries(d.dead||{}).forEach(([k,t])=>{dead[k]=Math.max(dead[k]||0,+t||0)});
  d.entries.forEach(e=>{if(!e||typeof e.id!=='string'||dead[e.id]||S.entries.has(e.id))return;if(!['exp','in','adj','xfer'].includes(e.type)||!isFinite(+e.amt)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date))return;
-  const c={id:e.id,type:e.type,amt:r2(+e.amt),w:String(e.w),date:e.date,note:String(e.note||'').slice(0,120),ts:+e.ts||0};if(e.type==='exp')c.cat=String(e.cat);if(e.type==='xfer')c.to=String(e.to);S.entries.set(c.id,c);added++});
+  const c={id:e.id,type:e.type,amt:r2(+e.amt),w:String(e.w),date:e.date,note:String(e.note||'').slice(0,120),ts:+e.ts||0};if(e.type==='exp'){c.cat=String(e.cat);if(RIDES.some(r=>r.n===e.ride))c.ride=e.ride}if(e.type==='xfer')c.to=String(e.to);S.entries.set(c.id,c);added++});
  Object.keys(dead).forEach(k=>{if(S.entries.delete(k))removed++});
  S.dead=dead;
  if((+d.bAt||0)>S.bAt&&d.budgets&&typeof d.budgets==='object'){const nb={};CATS.forEach(c=>{const v=+d.budgets[c];if(v>0)nb[c]=r2(v)});S.budgets=nb;S.bAt=+d.bAt}
@@ -259,7 +262,7 @@ const bal=w=>r2(all().reduce((s,e)=>s+delta(e,w),0));
 const spent=(pred)=>r2(all().filter(e=>e.type==='exp'&&pred(e)).reduce((s,e)=>s+e.amt,0));
 function describe(e){
  const n=e.note?' · '+e.note:'';
- if(e.type==='exp')return{t:e.cat,s:wname(e.w)+n,c:CC[e.cat]||'#888'};
+ if(e.type==='exp')return{t:e.cat+(e.ride?' · '+e.ride:''),s:wname(e.w)+n,c:CC[e.cat]||'#888'};
  if(e.type==='in')return{t:'Money in',s:wname(e.w)+n,c:'var(--grn)'};
  if(e.type==='adj')return{t:String(e.w).startsWith('goal:')?'GoalSave balance set':'Balance set',s:wname(e.w)+n,c:'var(--mut)'};
  const g=String(e.to).startsWith('goal:')?'Saved to goal':String(e.w).startsWith('goal:')?'Withdrawn from goal':'Transfer';
@@ -281,12 +284,16 @@ function rowHTML(e,{wallet=null,del=false}={}){
 $('cats').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${c}" aria-pressed="false"><span class="dot" style="background:${CC[c]}"></span>${c}</button>`).join('');
 const wchips=k=>WALLETS.map(w=>`<button type="button" class="chip" data-${k}="${w.n}" aria-pressed="false"><span class="dot" style="background:${w.c}"></span>${w.n}</button>`).join('');
 $('wfrom').innerHTML=wchips('from');$('wto').innerHTML=wchips('to');
+$('rides').innerHTML=RIDES.map(r=>`<button type="button" class="chip" data-ride="${r.n}" aria-pressed="false">${r.n}</button>`).join('');
+S.ride=null;S.fares={};try{S.fares=JSON.parse(localStorage.getItem(LK+'.fares')||'{}')||{}}catch(e){}
 $('date').value=today();
 function syncForm(){
  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
  document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===S.cat));
  document.querySelectorAll('[data-from]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===S.from));
  document.querySelectorAll('[data-to]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.to===S.to));
+ document.querySelectorAll('[data-ride]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ride===S.ride));
+ $('rideBox').hidden=!(S.mode==='exp'&&S.cat==='Transport');
  $('catBox').hidden=S.mode!=='exp';$('toBox').hidden=S.mode!=='xfer';
  $('wLbl').textContent=S.mode==='exp'?'Paid with':S.mode==='in'?'Into wallet':'From';
  $('save').textContent=S.mode==='exp'?'Save expense':S.mode==='in'?'Add money':'Save transfer';
@@ -298,9 +305,9 @@ $('f').addEventListener('submit',ev=>{
  if(!(amt>0)){msg.textContent='Enter an amount above zero.';msg.style.color='var(--red)';return}
  if(S.mode==='xfer'&&S.from===S.to){msg.textContent='Pick two different wallets.';msg.style.color='var(--red)';return}
  const e={id:uid(),type:S.mode,amt,w:S.from,date:$('date').value||today(),note:$('note').value.trim().slice(0,120),ts:Date.now()};
- if(S.mode==='exp')e.cat=S.cat;if(S.mode==='xfer')e.to=S.to;
+ if(S.mode==='exp')e.cat=S.cat;if(S.mode==='exp'&&S.cat==='Transport'&&S.ride){e.ride=S.ride;S.fares[S.ride]=amt;try{localStorage.setItem(LK+'.fares',JSON.stringify(S.fares))}catch(x){}}if(S.mode==='xfer')e.to=S.to;
  putEntry(e);
- $('amt').value='';$('note').value='';
+ $('amt').value='';$('note').value='';if(e.ride){S.ride=null;syncForm()}
  msg.style.color='var(--grn)';msg.textContent='Saved: '+describe(e).t+' '+peso(amt);
  setTimeout(()=>{if(msg.textContent.startsWith('Saved'))msg.textContent=''},3000);
 });
@@ -332,7 +339,7 @@ function renderWallets(){
  if(!S.wsel){$('wdet').innerHTML='<p class="empty">Tap a wallet to see its activity or set its balance.</p>';return}
  const w=S.wsel,list=all().filter(e=>delta(e,w)!==0);
  const keep=document.activeElement&&document.activeElement.id==='setv'?$('setv').value:'';
- $('wdet').innerHTML=`<h2>${esc(w)}</h2><div class="lbl">Set current balance to match your ${esc(w)} app${w===GBANK?' (main balance, not counting GoalSave)':''}</div><div class="setb"><input class="field" id="setv" inputmode="decimal" placeholder="${esc(bal(w).toFixed(2))}" aria-label="New balance"><button class="btn" data-act="setbal">Set balance</button></div><div class="msg" id="wmsg"></div>`+(w===GBANK?goalHTML():'')+(list.length?'<h2>Activity</h2>':'')+(list.length?'<div class="list">'+list.map(e=>rowHTML(e,{wallet:w})).join('')+'</div>':'<p class="empty">No activity yet.</p>');
+ $('wdet').innerHTML=`<h2>${esc(w)}</h2><div class="lbl">Set current balance to match your ${esc(w)} app${w===GBANK?' (main balance, not counting GoalSave)':''}</div><div class="setb"><input class="field" id="setv" inputmode="decimal" placeholder="${esc(bal(w).toFixed(2))}" aria-label="New balance"><button class="btn" data-act="setbal">Set balance</button></div><div class="msg" id="wmsg"></div>`+(w==='beep'?'<p class="empty" style="padding:4px 0 10px">To load your beep card, go to Add, choose Transfer, and pick From Cash (or GCash/Maya) To beep. Loading is not spending; rides paid with beep are.</p>':'')+(w===GBANK?goalHTML():'')+(list.length?'<h2>Activity</h2>':'')+(list.length?'<div class="list">'+list.map(e=>rowHTML(e,{wallet:w})).join('')+'</div>':'<p class="empty">No activity yet.</p>');
  if(keep){$('setv').value=keep;$('setv').focus()}
 }
 function goalHTML(){
@@ -358,7 +365,8 @@ function renderBudgets(){
  $('bTot').textContent='Spent '+peso(tot)+(lim?' of '+peso(lim)+' budgeted':'');
  const f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.b:null;
  $('bList').innerHTML=CATS.map(c=>{const sp=spent(e=>e.cat===c&&ym(e.date)===S.month),L=+S.budgets[c]||0,over=L>0&&sp>L,pc=L?Math.min(100,sp/L*100):0;
-  const info=L?(over?'Over by '+peso(sp-L):peso(L-sp)+' left'):'No limit set';
+  let info=L?(over?'Over by '+peso(sp-L):peso(L-sp)+' left'):'No limit set';
+  if(c==='Transport'&&sp>0){const tr=spent(e=>e.cat===c&&TRAIN.includes(e.ride)&&ym(e.date)===S.month),ot=r2(sp-tr);info+=' · Train '+peso(tr)+' · Jeep/trike/other '+peso(ot)}
   return`<div class="bg ${over?'over':''}"><div class="top"><b><span class="dot" style="background:${CC[c]};display:inline-block;margin-right:8px"></span>${c}</b><label class="lim">Limit ₱<input class="field num" data-b="${c}" inputmode="decimal" value="${L||''}" placeholder="0"></label></div><div class="bar"><i style="width:${pc}%"></i></div><div class="info"><span class="num">${peso(sp)}</span> spent · <span class="num">${info}</span></div></div>`}).join('');
  if(f){const el=document.querySelector(`[data-b="${f}"]`);if(el){el.focus();const v=el.value;el.setSelectionRange(v.length,v.length)}}
 }
@@ -371,7 +379,8 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.tab)return show(b.dataset.tab);
  if(b.dataset.m){S.mode=b.dataset.m;$('msg').textContent='';return syncForm()}
- if(b.dataset.cat){S.cat=b.dataset.cat;return syncForm()}
+ if(b.dataset.cat){S.cat=b.dataset.cat;if(S.cat!=='Transport')S.ride=null;return syncForm()}
+ if(b.dataset.ride){if(S.ride===b.dataset.ride){S.ride=null;return syncForm()}S.ride=b.dataset.ride;S.from=RIDES.find(r=>r.n===S.ride).w;const f=S.fares[S.ride];if(f&&!$('amt').value)$('amt').value=f;return syncForm()}
  if(b.dataset.from){S.from=b.dataset.from;return syncForm()}
  if(b.dataset.to){S.to=b.dataset.to;return syncForm()}
  const a=b.dataset.act;

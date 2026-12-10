@@ -2,12 +2,14 @@
 
 > **Note:** This app is vibecoded. It was built with Claude (AI) from my requirements; I tested it, but the code was AI-generated.
 
-A personal expense and e-wallet tracker (GCash, Maya, GoTyme, Cash) in pesos.
+A personal expense and e-wallet tracker (GCash, Maya, GoTyme, Cash, beep card) in pesos.
 No account, no server. Data stays on each device. Sync is by export/import file.
 
 GoTyme has **GoalSave**: open the Wallets tab, tap GoTyme, and create savings goals with an optional target.
 Add moves money from the GoTyme main balance into a goal; Withdraw moves it back. "Set balance (interest)"
 matches a goal to the amount the GoTyme app shows, including interest.
+
+**Transport:** pick Expense > Transport, then a ride (LRT, MRT, Jeep, Tricycle, Bus, Other). LRT/MRT pay from the beep wallet, others from Cash; you can change it. The app remembers your last fare per ride. Load beep with Add > Transfer (for example Cash to beep); loading is not spending. The Budgets tab splits Transport into train vs jeep/trike/other.
 
 **Notes tab:** write budget reminders, tick them off when done, and pin the important ones so they show at the top of the Add tab. Notes sync with Export/Import too.
 
@@ -43,5 +45,5 @@ Clearing your browser data for the site deletes the app's data on that device.
 
 ## Updating the app
 
-Upload the changed files to the same repo. Then in `sw.js` change `pocket-budget-v3` to
-`pocket-budget-v3` (and so on) so devices fetch the new version.
+Upload the changed files to the same repo. Then in `sw.js` change `pocket-budget-v4` to
+`pocket-budget-v4` (and so on) so devices fetch the new version.
